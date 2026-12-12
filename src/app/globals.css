@@ -54,8 +54,6 @@
 html,
 body {
   height: 100%;
-  /* 平板 768–1024 宽度下禁止横向滚动 */
-  overflow-x: clip;
 }
 
 body {
@@ -63,9 +61,6 @@ body {
   background: var(--background);
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
-  /* 主容器撑满视口高度，配合根节点纵向 flex 居中 */
-  min-height: 100vh;
-  min-height: 100dvh;
 }
 
 /* ===== Apple 设计语言组件 ===== */
@@ -74,8 +69,8 @@ body {
 .hero-glow {
   position: fixed;
   inset: auto;
-  width: min(520px, 90vmin);
-  height: min(520px, 90vmin);
+  width: 520px;
+  height: 520px;
   border-radius: 9999px;
   background: radial-gradient(closest-side, rgba(0, 113, 227, 0.10), rgba(124, 58, 237, 0.05), transparent);
   filter: blur(60px);
@@ -604,10 +599,6 @@ body {
   from { transform: translate(-50%, calc(-50% - 6px)); }
   to   { transform: translate(-50%, calc(-50% + 6px)); }
 }
-/* 横屏平板：加大球体填充度，消除上下大片空白 */
-@media (orientation: landscape) and (min-width: 768px) {
-  .lg-sphere { width: min(54vmin, 460px); }
-}
 .lg-orbit-item {
   position: absolute;
   left: 50%;
@@ -626,36 +617,4 @@ body {
 .modal-pop {
   animation: modal-pop 460ms var(--spring) both;
   transform-origin: center;
-}
-
-/* ═══════════ 平板适配（iPad 横屏 1024×768 / 1366×1024，竖屏 768×1024） ═══════════ */
-
-/* 卡片/列表自适应网格：每格最小 280px，自动重排列数 */
-.grid-auto {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
-  align-items: stretch;
-}
-
-/* 流式正文字号：随视口 clamp 缩放 */
-.t-body {
-  font-size: clamp(15px, 0.35vw + 13px, 17px);
-  line-height: 1.75;
-}
-
-/* 横屏平板：正文不小于 16px */
-@media (orientation: landscape) and (min-width: 768px) {
-  .t-body {
-    font-size: clamp(16px, 0.3vw + 14.5px, 17.5px);
-  }
-}
-
-/* 触控设备：可点区域不小于 44×44px */
-@media (pointer: coarse) {
-  button,
-  [role='button'] {
-    min-height: 44px;
-    min-width: 44px;
-  }
 }
