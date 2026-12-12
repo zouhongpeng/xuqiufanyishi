@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { BookOpen, GitBranch, ListChecks, MessageCircleQuestion, ShieldAlert, Swords, History } from 'lucide-react';
+import { BookOpen, ChevronRight, GitBranch, ListChecks, MessageCircleQuestion, ShieldAlert, Swords, History } from 'lucide-react';
 
 export type OrbitFeature = {
   id: string;
@@ -142,11 +142,13 @@ export default function OrbitRing({ onItem }: {
   }, [N, step]);
 
   const lastPt = useRef({ x: 0, y: 0 });
+  const isTouch = useRef(false);
 
   const onPointerDown = (e: React.PointerEvent) => {
     dragging.current = true;
     lastX.current = e.clientX;
     lastPt.current = { x: e.clientX, y: e.clientY };
+    isTouch.current = e.pointerType !== 'mouse';
     moved.current = 0;
     vel.current = 0;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -154,8 +156,11 @@ export default function OrbitRing({ onItem }: {
   const onPointerMove = (e: React.PointerEvent) => {
     if (!dragging.current) return;
     const dx = e.clientX - lastX.current;
+    const dy = e.clientY - lastPt.current.y;
     lastX.current = e.clientX;
-    moved.current += Math.abs(dx);
+    lastPt.current = { x: e.clientX, y: e.clientY };
+    // 垂直位移也计入：触屏手指轻晃不应误判成拖拽
+    moved.current += Math.hypot(dx, dy);
     const d = dx * 0.0042;
     target.current += d;
     vel.current = vel.current * 0.55 + d * 0.45;
@@ -163,10 +168,12 @@ export default function OrbitRing({ onItem }: {
   const onPointerUp = (e: React.PointerEvent) => {
     if (!dragging.current) return;
     dragging.current = false;
+    const tapSlop = isTouch.current ? 18 : 8; // 触屏容差更大，轻点不误判
+    const isTap = moved.current <= tapSlop;
     target.current += vel.current * 16; // 惯性甩出
     vel.current *= 0.6;
     // 原地松手 = 点击：pointer capture 会劫持子元素 click，用卡片矩形做命中测试
-    if (moved.current <= 8) {
+    if (isTap) {
       let best = -1;
       let bestZ = -Infinity;
       itemRefs.current.forEach((el, i) => {
@@ -183,17 +190,21 @@ export default function OrbitRing({ onItem }: {
       if (best >= 0) onItemClick(best);
     }
   };
+  // 浏览器接管手势（如竖直滚动）时静默取消，不触发点击也不甩出
+  const onPointerCancel = () => {
+    dragging.current = false;
+    vel.current = 0;
+  };
 
   const onItemClick = (i: number) => {
-    if (moved.current > 8) return; // 拖拽结束不触发点击
+    // 任何位置的卡，点一下就直接打开详情；星环同时把它缓缓转到最前（弹窗关闭后正对用户）
     const a = i * step + angle.current;
     const norm = Math.atan2(Math.sin(a), Math.cos(a)); // -π~π
-    if (Math.abs(norm) < 0.45) {
-      onItem(items[i]); // 已在最前 → 打开
-    } else {
+    if (Math.abs(norm) >= 0.45) {
       target.current -= norm;
       vel.current = 0;
     }
+    onItem(items[i]); // 直接打开
   };
 
   return (
@@ -203,7 +214,7 @@ export default function OrbitRing({ onItem }: {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerCancel={onPointerCancel}
     >
       {/* 轨道装饰线 */}
       <div
@@ -236,6 +247,10 @@ export default function OrbitRing({ onItem }: {
               </div>
             </div>
             <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-[#6e6e73]">{f.desc}</p>
+            <div className="mt-1.5 inline-flex items-center gap-0.5 text-[10px] font-medium text-[#0071e3]">
+              点按查看详情
+              <ChevronRight className="h-3 w-3" strokeWidth={2.4} />
+            </div>
           </div>
         </div>
       ))}

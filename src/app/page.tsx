@@ -53,7 +53,6 @@ interface ChatMsg {
   content: string;
   clarity?: number;
   category?: string;
-  ack?: string;
   clarity_desc?: string;
   missing_info?: string[];
   options?: DiagnosticOption[];
@@ -359,7 +358,6 @@ export default function Home() {
       content,
       clarity: typeof d.clarity === 'number' ? d.clarity : undefined,
       category: typeof d.category === 'string' ? d.category : undefined,
-      ack: typeof d.ack === 'string' && d.ack.trim() ? d.ack.trim() : undefined,
       clarity_desc: typeof d.clarity_desc === 'string' ? d.clarity_desc : undefined,
       missing_info: d.missing_info as string[] | undefined,
       options: d.options as ChatMsg['options'],
@@ -434,11 +432,7 @@ export default function Home() {
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         const errData = data as { detail?: string; error?: string };
-        if (res.status === 429) {
-          pushSystem('发送得有点频繁啦～请等大约一分钟再继续，评审师正在整理思路 ☕');
-        } else {
-          pushSystem(`评审服务出错：${errData.detail || errData.error || '未知错误'}`);
-        }
+        pushSystem(`评审服务出错：${errData.detail || errData.error || '未知错误'}`);
         return;
       }
       if (!res.body || !res.body.getReader) throw new Error('当前环境不支持流式连接');
@@ -578,7 +572,7 @@ export default function Home() {
           input={input}
           onInput={setInput}
           onSend={() => handleSend()}
-          onFill={(t) => handleSend(t)}
+          onFill={(t) => setInput(t)}
         />
       ) : (
         <ChatStage
@@ -673,7 +667,6 @@ function HeroStage({
   const taRef = useRef<HTMLTextAreaElement>(null);
   const [openFeat, setOpenFeat] = useState<OrbitFeature | null>(null);
   const [kbOpen, setKbOpen] = useState(false);
-  const [inspOpen, setInspOpen] = useState(false); // 案例灵感面板：点击也可展开/收起
 
   useEffect(() => {
     const el = taRef.current;
@@ -706,7 +699,7 @@ function HeroStage({
         <h1 className="mt-1 text-[19px] font-bold tracking-tight sm:text-[23px]">
           像评委一样，审视你的每一个项目想法
         </h1>
-        <p className="mt-0.5 text-[12px] text-[#86868b] sm:text-[12.5px]">
+        <p className="t-body mt-0.5 text-[#86868b]">
           输入项目创意，先问后拆，按科创赛评审标准逐项核验，出整改行动方案
         </p>
       </div>
@@ -743,8 +736,8 @@ function HeroStage({
               }}
               rows={2}
               maxLength={2000}
-              placeholder="输入你的项目想法，越具体越好…"
-              className="w-full resize-none bg-transparent px-2 py-1 text-[13.5px] leading-5 text-[#1d1d1f] outline-none placeholder:text-[#c7c7cc]"
+                placeholder="输入你的项目想法，越具体越好…"
+                className="t-body w-full resize-none bg-transparent px-2 py-1 text-[#1d1d1f] outline-none placeholder:text-[#c7c7cc]"
             />
             <div className="flex items-center justify-between px-1.5 pb-0.5">
               <span className="text-[10.5px] tabular-nums text-[#c7c7cc]">{input.length}/2000</span>
@@ -765,21 +758,18 @@ function HeroStage({
       {/* 右下角：案例灵感 + 模式说明（悬停阻尼展开，移开折叠） */}
       <div className="absolute bottom-4 right-5 z-30 hidden lg:block">
         <div className="group lg-pill rounded-2xl shadow-[0_8px_28px_rgba(31,41,55,0.10)]">
-          <button
-            onClick={() => setInspOpen((v) => !v)}
-            className="flex w-full items-center justify-between gap-2 px-3.5 py-2 text-[12px] font-medium text-[#1d1d1f]"
-          >
+          <button className="flex w-full items-center justify-between gap-2 px-3.5 py-2 text-[12px] font-medium text-[#1d1d1f]">
             <span className="inline-flex items-center gap-1.5">
               <Brain className="h-3.5 w-3.5 text-[#0071e3]" />
               案例灵感
             </span>
             <ChevronDown
-              className={`h-3.5 w-3.5 text-[#86868b] transition-transform duration-500 group-hover:rotate-180 ${inspOpen ? 'rotate-180' : ''}`}
+              className="h-3.5 w-3.5 text-[#86868b] transition-transform duration-500 group-hover:rotate-180"
               style={{ transitionTimingFunction: 'var(--spring)' }}
             />
           </button>
           <div
-            className={`max-h-0 overflow-hidden px-3 opacity-0 transition-all duration-500 group-hover:max-h-64 group-hover:opacity-100 group-hover:pb-3 ${inspOpen ? 'max-h-64 pb-3 opacity-100' : ''}`}
+            className="max-h-0 overflow-hidden px-3 opacity-0 transition-all duration-500 group-hover:max-h-64 group-hover:opacity-100 group-hover:pb-3"
             style={{ transitionTimingFunction: 'var(--damp)' }}
           >
             <div className="flex flex-col items-start gap-1.5">
@@ -800,8 +790,8 @@ function HeroStage({
         </div>
       </div>
 
-      {/* 移动端：横滑卡片条 */}
-      <div className="mt-4 flex gap-3 overflow-x-auto pb-1 lg:hidden">
+      {/* 功能卡片：平板为自适应网格（每格 ≥280px），手机为横滑条 */}
+      <div className="grid-auto mt-4 pb-1 max-[639px]:flex max-[639px]:overflow-x-auto lg:hidden">
         {ORBIT_FEATURES.map((f) => (
           <OrbitCard key={f.id} f={f} onOpen={() => handleOrbitItem(f)} />
         ))}
@@ -861,10 +851,10 @@ function FeatureModal({ feature, onClose }: { feature: OrbitFeature; onClose: ()
           </div>
           <div className="mono-tag mt-4">{feature.tag}</div>
           <h3 className="mt-1 text-xl font-bold tracking-tight text-[#1d1d1f]">{feature.title}</h3>
-          <p className="mt-2.5 text-[14px] leading-relaxed text-[#6e6e73]">{feature.desc}</p>
+          <p className="t-body mt-2.5 text-[#6e6e73]">{feature.desc}</p>
           <ul className="mt-4 space-y-2.5">
             {feature.points.map((pt) => (
-              <li key={pt} className="flex items-start gap-2 text-[13.5px] text-[#3a3a3e]">
+              <li key={pt} className="t-body flex items-start gap-2 text-[#3a3a3e]">
                 <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: feature.accent }} strokeWidth={2.2} />
                 {pt}
               </li>
@@ -878,7 +868,7 @@ function FeatureModal({ feature, onClose }: { feature: OrbitFeature; onClose: ()
 
 function ModeTip({ mode }: { mode: Mode }) {
   return (
-    <p className="mt-3 text-[13px] text-[#86868b]">
+    <p className="t-body mt-3 text-[#86868b]">
       {mode === 'deep' ? '🔬 开始深度论证（约30-60秒）· 评审团将多视角核验' : '聚焦清晰度与关键缺口的快速评审'}
     </p>
   );
@@ -941,9 +931,9 @@ function ChatStage({
   }, [input]);
   return (
     <>
-    <div className="no-print fixed inset-0 z-40 flex items-center justify-center bg-[#1d1d1f]/15 p-8 backdrop-blur-[6px] sm:p-10">
+    <div className="no-print fixed inset-0 z-40 flex items-center justify-center bg-[#1d1d1f]/15 p-4 backdrop-blur-[6px] sm:p-8">
       <div
-        className="lg-card modal-pop flex h-full max-h-[calc(100vh-80px)] w-full max-w-[760px] flex-col overflow-hidden"
+        className="lg-card modal-pop flex h-full max-h-[calc(100dvh-2rem)] w-full max-w-[760px] flex-col overflow-hidden sm:max-h-[calc(100dvh-4rem)]"
         style={{ background: 'rgba(251, 251, 253, 0.92)' }}
       >
         {/* 窗口头：对话式游戏标题栏 */}
@@ -1056,7 +1046,7 @@ function ChatStage({
               rows={1}
               maxLength={2000}
               placeholder="继续输入…（回车发送）"
-              className="min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[15px] leading-6 text-[#1d1d1f] outline-none placeholder:text-[#c7c7cc]"
+              className="t-body min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[#1d1d1f] outline-none placeholder:text-[#c7c7cc]"
             />
             <span className="pb-2 text-[11px] tabular-nums text-[#c7c7cc]">{input.length}/2000</span>
             <button
@@ -1215,7 +1205,7 @@ function MessageRow({ msg, onPick }: { msg: ChatMsg; onPick: (t: string) => void
         <div className="w-full max-w-[85%]">
           <div className="mb-1 text-[11px] font-medium text-[#86868b] no-print">🔬 深度论证 · 先问后拆</div>
           <div className="rounded-[20px] border border-[#e8e8ed] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_8px_28px_rgba(0,0,0,0.06)]">
-            <p className="text-[15px] font-semibold text-[#1d1d1f]">开工前，先确认几个关键问题</p>
+            <p className="t-body font-semibold text-[#1d1d1f]">开工前，先确认几个关键问题</p>
             <p className="mt-1 text-[12.5px] text-[#86868b]">回答后评审团将带着这些前提开始论证（也可以跳过）。</p>
             <ClarifyForm items={msg.clarifications} onSend={onPick} />
           </div>
@@ -1233,14 +1223,6 @@ function MessageRow({ msg, onPick }: { msg: ChatMsg; onPick: (t: string) => void
           {msg.notice && (
             <div className="mb-2 rounded-[12px] bg-[#f5f5f7] px-3.5 py-2 text-[12px] leading-5 text-[#86868b]">
               {msg.notice}
-            </div>
-          )}
-          {/* 先像正常聊天一样回应，再进入追问卡片 */}
-          {msg.ack && (
-            <div className="mb-2 flex items-end gap-2">
-              <div className="max-w-[85%] rounded-2xl rounded-bl-sm border border-[#f0f0f2] bg-[#f5f5f7] px-4 py-2.5 text-[15px] leading-7 text-[#1d1d1f]">
-                {msg.ack}
-              </div>
             </div>
           )}
           <DiagnosisCard
@@ -1271,13 +1253,8 @@ function MessageRow({ msg, onPick }: { msg: ChatMsg; onPick: (t: string) => void
             {msg.notice}
           </div>
         )}
-        {!isUser && !msg.report && msg.ack && (
-          <div className="mb-1.5 max-w-full rounded-2xl rounded-bl-sm border border-[#f0f0f2] bg-[#f5f5f7] px-4 py-2.5 text-[15px] leading-7 text-[#1d1d1f]">
-            {msg.ack}
-          </div>
-        )}
         <div
-          className={`whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-[15px] leading-7 ${
+          className={`t-body whitespace-pre-wrap rounded-2xl px-4 py-2.5 ${
             isUser
               ? 'rounded-br-sm bg-[#0071e3] text-white'
               : 'rounded-bl-sm border border-[#f0f0f2] bg-[#f5f5f7] text-[#1d1d1f]'
@@ -1597,7 +1574,7 @@ function QuickReview({
   if (streamText) {
     return (
       <div className="flex w-full justify-start">
-        <div className="max-w-[88%] rounded-2xl rounded-bl-sm border border-[#f0f0f2] bg-[#f5f5f7] px-4 py-3 text-[15px] leading-7 text-[#1d1d1f]">
+        <div className="max-w-[88%] rounded-2xl rounded-bl-sm border border-[#f0f0f2] bg-[#f5f5f7] px-4 py-3 text-[#1d1d1f]">
           {streamText}
           <span className="review-caret ml-0.5 inline-block h-4 w-[2px] translate-y-[2px] bg-[#0071e3]" />
         </div>
