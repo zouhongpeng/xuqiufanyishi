@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Plus,
   Send,
@@ -830,10 +831,27 @@ function OrbitCard({ f, onOpen, compact }: { f: OrbitFeature; onOpen: () => void
 }
 
 function FeatureModal({ feature, onClose }: { feature: OrbitFeature; onClose: () => void }) {
-  return (
+  // 触屏兼容：星环「点按打开」发生在 pointerup，弹窗挂载后浏览器补发的 click
+  // 会重新命中刚盖上的遮罩，把弹窗瞬间关掉（表现为闪一下/打不开）。
+  // 双保险：① 开门 350ms 内忽略遮罩点击；② 遮罩只响应「真实按下过」的点击
+  //（幻影 click 没有对应的 pointerdown，天然被过滤）。点窗外关闭不受影响。
+  const mountedAt = useRef(performance.now());
+  const pressedRef = useRef(false);
+  const guardedClose = () => {
+    if (performance.now() - mountedAt.current < 350) return;
+    if (!pressedRef.current) return; // 幻影 click：没有真实按下动作
+    onClose();
+  };
+  // Portal 到 body：主内容区是 z-10 的层叠上下文，弹窗困在里面会被 z-20 的
+  // 顶部导航栏压住（点上方"窗外"点到导航栏 → 关不掉、顶部被遮挡）。
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-5" role="dialog" aria-modal="true">
       {/* 遮罩：点击窗外退出 */}
-      <div className="fade-in absolute inset-0 bg-[#1d1d1f]/25 backdrop-blur-[6px]" onClick={onClose} />
+      <div
+        className="fade-in absolute inset-0 bg-[#1d1d1f]/25 backdrop-blur-[6px]"
+        onPointerDown={() => { pressedRef.current = true; }}
+        onClick={guardedClose}
+      />
       <div className="relative w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <GlassCard className="p-7 sm:p-8" tilt={0} scale={1}>
           <button
@@ -862,7 +880,8 @@ function FeatureModal({ feature, onClose }: { feature: OrbitFeature; onClose: ()
           </ul>
         </GlassCard>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

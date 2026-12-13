@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, BookOpen, ShieldCheck, Fingerprint } from 'lucide-react';
 import kbRulesData from '@/data/knowledge/rules.json';
 import kbCasesData from '@/data/knowledge/cases.json';
@@ -55,10 +56,21 @@ export default function KnowledgeDrawer({ onClose }: { onClose: () => void }) {
   const cases = kbCasesData as KbCase[];
   const boundaries = kbBoundariesData as KbBoundary[];
 
-  return (
+  // 触屏兼容：由星环卡片 pointerup 打开时，浏览器补发的 click 会落在新盖上的
+  // 遮罩上把弹窗瞬间关闭。双保险：350ms 开门保护 + 遮罩只响应真实按下过的点击。
+  const mountedAt = useRef(performance.now());
+  const pressedRef = useRef(false);
+  const guardedClose = () => {
+    if (performance.now() - mountedAt.current < 350) return;
+    if (!pressedRef.current) return;
+    onClose();
+  };
+
+  return createPortal(
     <div
       className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px]"
-      onClick={onClose}
+      onPointerDown={() => { pressedRef.current = true; }}
+      onClick={guardedClose}
     >
       <div
         className="fade-in flex max-h-[82vh] w-full max-w-2xl flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_24px_64px_rgba(0,0,0,0.18)]"
@@ -196,6 +208,7 @@ export default function KnowledgeDrawer({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

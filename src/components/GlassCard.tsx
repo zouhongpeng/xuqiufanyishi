@@ -28,6 +28,10 @@ export default function GlassCard({
   const current = useRef({ rx: 0, ry: 0, s: 1, mx: 50, my: 50 });
   const raf = useRef<number | null>(null);
   const hovering = useRef(false);
+  // 触屏设备（iPad/手机）：跳过鼠标跟随与倾斜，避免点击抖动/闪烁
+  const canHover = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   const tick = () => {
     const t = target.current;
@@ -40,6 +44,9 @@ export default function GlassCard({
     c.my += (t.my - c.my) * k;
     const el = ref.current;
     if (el) {
+      // rAF 逐帧写入时必须关掉 CSS transform 过渡，
+      // 否则 .jelly 的 340ms transition 会和逐帧写入互相打架 → 卡片高频抖动、文字闪烁
+      if (el.style.transition !== 'none 0s ease 0s') el.style.transition = 'none';
       el.style.transform = `perspective(900px) rotateX(${c.rx.toFixed(3)}deg) rotateY(${c.ry.toFixed(3)}deg) scale(${c.s.toFixed(4)})`;
       el.style.setProperty('--mx', `${c.mx.toFixed(2)}%`);
       el.style.setProperty('--my', `${c.my.toFixed(2)}%`);
@@ -63,6 +70,7 @@ export default function GlassCard({
   };
 
   const onMove = (e: React.MouseEvent) => {
+    if (!canHover()) return;
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -80,12 +88,14 @@ export default function GlassCard({
   };
 
   const onEnter = () => {
+    if (!canHover()) return;
     hovering.current = true;
     target.current.s = scale;
     kick();
   };
 
   const onLeave = () => {
+    if (!canHover()) return;
     hovering.current = false;
     target.current = { rx: 0, ry: 0, s: 1, mx: target.current.mx, my: target.current.my };
     kick();

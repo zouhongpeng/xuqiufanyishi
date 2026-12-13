@@ -534,6 +534,15 @@ body {
   box-shadow: 0 4px 10px rgba(31, 41, 55, 0.06), 0 24px 56px rgba(31, 41, 55, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
+/* 触屏设备（iPad/手机）：没有真实 hover，禁用悬停态，防止点击时背景/阴影反复切换闪烁 */
+@media (hover: none) {
+  .lg-card:hover .lg-spot { opacity: 0; }
+  .lg-card:hover {
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow, 0 4px 10px rgba(31, 41, 55, 0.06), 0 24px 56px rgba(31, 41, 55, 0.11));
+  }
+}
+
 /* 果冻按压：按下缩小、松手弹簧回弹 */
 .jelly {
   transition: transform 340ms var(--spring);
